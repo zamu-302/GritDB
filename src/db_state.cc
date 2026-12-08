@@ -8,6 +8,7 @@
 #include "coding.h"
 #include "crc32c.h"
 #include "filename.h"
+#include "filesystem.h"
 #include "status.h"
 
 namespace gritdb {
@@ -70,6 +71,52 @@ Status DecodeState(std::string_view data, DBState *out) {
   out->last_sequence = last_sequence;
   out->tables = std::move(tables);
   return Status::OK();
+}
+
+Status WriteState(FileSystem *fs, const std::string &dir,
+                  const DBState &state) {
+
+  std::string bytes;
+  EncodeState(state, &bytes);
+
+  std::string tmp_path = TempFileName(dir);
+  std::string curr_path = CurrentFileName(dir);
+  std::unique_ptr<WritableFile> file;
+  Status s = fs->NewWritableFile(tmp_path, &file);
+  if (!s.ok()) {
+    return s;
+  }
+  s = file->Append(bytes);
+  if (!s.ok()) {
+    (void)fs->DeleteFile(tmp_path);
+    return s;
+  }
+  s = file->Flush();
+  if (!s.ok()) {
+    return s;
+  }
+  s = file->Sync();
+  if (!s.ok()) {
+    return s;
+  }
+  s = file->Close();
+  if (!s.ok()) {
+    return s;
+  }
+
+  s = fs->RenameFile(tmp_path, curr_path);
+  if (!s.ok()) {
+    return s;
+  }
+  return fs->SyncDir(dir);
+}
+Status ReadState(FileSystem *fs, const std::string &dir, DBState *out) {
+  std::string bytes;
+  Status s = ReadFileToString(fs, CurrentFileName(dir), &bytes);
+  if (!s.ok()) {
+    return s;
+  }
+  return DecodeState(bytes, out);
 }
 
 } // namespace gritdb

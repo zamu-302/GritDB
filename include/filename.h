@@ -16,7 +16,7 @@ inline std::string LogFileName(const std::string &dir, uint64_t n) {
 }
 // ".sst"
 inline std::string TableFileName(const std::string &dir, uint64_t n) {
-  std::string buff = "/" + dir + "/";
+  std::string buff = dir + "/";
   std::format_to(std::back_inserter(buff), "{:06d}", n);
   buff += ".sst";
   return buff;
@@ -24,12 +24,12 @@ inline std::string TableFileName(const std::string &dir, uint64_t n) {
 // dir + "/CURRENT"
 
 inline std::string CurrentFileName(const std::string &dir) {
-  return "/" + dir + "/CURRENT";
+  return dir + "/CURRENT";
 }
 // dir + "/CURRENT.tmp"
 
 inline std::string TempFileName(const std::string &dir) {
-  return "/" + dir + "/CURRENT.tmp";
+  return dir + "/CURRENT.tmp";
 }
 inline bool ParseFileName(std::string_view name, uint64_t *number,
                           FileType *type) {
